@@ -1,0 +1,69 @@
+name: Build embedded OpenGTA player
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-player:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out GiggliusAutoOne
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Check out OpenGTA engine
+        uses: actions/checkout@v4
+        with:
+          repository: emdzej/opengta
+          path: opengta
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang lld curl unzip python3
+
+      - name: Build OpenGTA WebAssembly engine
+        working-directory: opengta
+        run: |
+          tools/fetch-gasm-sdk.sh
+          cmake -S . -B build-gasm -G Ninja \
+            -DOPENGTA_PLATFORM=gasm \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/.deps/gasm-c-sdk/cmake/gasm-toolchain.cmake" \
+            -DWASI_SDK_PREFIX="$PWD/.deps/wasi-sdk"
+          cmake --build build-gasm --parallel 2
+
+      - name: Assemble OpenGTA browser runtime
+        working-directory: opengta
+        run: |
+          corepack enable
+          corepack prepare pnpm@latest --activate
+          cd docs
+          pnpm install
+          scripts/vendor-web.sh
+          scripts/copy-wasm.sh
+          mkdir -p "$GITHUB_WORKSPACE/site/public/opengta"
+          cp -a public/play/. "$GITHUB_WORKSPACE/site/public/opengta/"
+
+      - name: Verify packaged player
+        working-directory: site
+        run: |
+          test -s public/opengta/index.html
+          test -s public/opengta/play.js
+          test -s public/opengta/opengta.wasm
+          head -c 4 public/opengta/opengta.wasm | od -An -tx1 | grep -q '00 61 73 6d'
+          echo "OpenGTA browser runtime and WASM engine packaged successfully."
+
+      - name: Build GiggliusAutoOne site
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
