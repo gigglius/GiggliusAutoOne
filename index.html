@@ -2,13 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#17212b" />
-    <meta name="description" content="A tiny retro top-down city driving and exploration game." />
-    <title>Retro City</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08132a" />
+    <meta name="description" content="Play Grand Theft Auto in your browser using your own game files." />
+    <title>GiggliusAutoOne — GTA 1</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #08132a; color: #e9f2fb; font: 15px system-ui, sans-serif; }
+      body { display: grid; grid-template-rows: auto 1fr; }
+      header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:#050d1f; border-bottom:2px solid #ffae00; }
+      header strong { color:#ffd400; letter-spacing:.04em; }
+      header span { color:#a9bfd9; font-size:13px; }
+      main { min-height:0; }
+      iframe { display:block; width:100%; height:100%; border:0; background:#08132a; }
+    </style>
   </head>
   <body>
-    <div id="game"></div>
-    <script type="module" src="/src/main.js"></script>
+    <header><strong>GIGGLIUSAUTOONE</strong><span>Grand Theft Auto — browser edition</span></header>
+    <main><iframe title="GTA 1 browser player" src="/opengta/index.html" allow="fullscreen; autoplay" allowfullscreen></iframe></main>
   </body>
 </html>
