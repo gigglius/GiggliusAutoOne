@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 
-const TILE = 64;
 const WORLD_W = 2400;
 const WORLD_H = 1800;
 
@@ -9,6 +8,7 @@ export default class CityScene extends Phaser.Scene {
     super("CityScene");
     this.inCar = false;
     this.touch = { up: false, down: false, left: false, right: false };
+    this.touchButtons = [];
   }
 
   create() {
@@ -33,10 +33,13 @@ export default class CityScene extends Phaser.Scene {
       backgroundColor: "#17212bdd", padding: { x: 9, y: 7 }
     }).setScrollFactor(0).setDepth(20);
 
-    this.makeTouchControls();
     this.status = this.add.text(14, 48, "Explore the city", {
       fontFamily: "monospace", fontSize: "13px", color: "#f8e7a1"
     }).setScrollFactor(0).setDepth(20);
+
+    this.makeTouchControls();
+    this.scale.on("resize", this.layoutTouchControls, this);
+    this.layoutTouchControls({ width: this.scale.width, height: this.scale.height });
   }
 
   drawCity() {
@@ -67,28 +70,56 @@ export default class CityScene extends Phaser.Scene {
 
   makeTouchControls() {
     const specs = [
-      ["up", 72, -54], ["down", 72, 54], ["left", 18, 0], ["right", 126, 0]
+      ["up", 58, -48, "▲"],
+      ["down", 58, 48, "▼"],
+      ["left", 0, 0, "◀"],
+      ["right", 116, 0, "▶"]
     ];
-    const baseX = 80, baseY = this.scale.height - 88;
-    for (const [name, dx, dy] of specs) {
-      const b = this.add.circle(baseX + dx, baseY + dy, 25, 0x17212b, 0.72)
-        .setStrokeStyle(2, 0xffffff, 0.8).setScrollFactor(0).setDepth(30).setInteractive();
-      b.on("pointerdown", () => this.touch[name] = true);
-      const release = () => this.touch[name] = false;
-      b.on("pointerup", release).on("pointerout", release);
-      this.add.text(baseX + dx, baseY + dy, ({up:"▲",down:"▼",left:"◀",right:"▶"})[name], {
+
+    for (const [name, dx, dy, glyph] of specs) {
+      const button = this.add.circle(0, 0, 24, 0x17212b, 0.78)
+        .setStrokeStyle(2, 0xffffff, 0.85)
+        .setScrollFactor(0).setDepth(30).setInteractive();
+
+      const label = this.add.text(0, 0, glyph, {
         fontSize: "19px", color: "#ffffff"
       }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+
+      const press = () => { this.touch[name] = true; };
+      const release = () => { this.touch[name] = false; };
+      button.on("pointerdown", press);
+      button.on("pointerup", release);
+      button.on("pointerupoutside", release);
+      button.on("pointerout", release);
+      this.touchButtons.push({ name, dx, dy, button, label });
     }
-    const action = this.add.rectangle(this.scale.width - 72, this.scale.height - 80, 92, 54, 0x17212b, 0.8)
-      .setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(30).setInteractive();
-    this.add.text(this.scale.width - 72, this.scale.height - 80, "ENTER", {
+
+    this.enterButton = this.add.rectangle(0, 0, 92, 54, 0x17212b, 0.82)
+      .setStrokeStyle(2, 0xffffff, 0.9)
+      .setScrollFactor(0).setDepth(30).setInteractive();
+    this.enterLabel = this.add.text(0, 0, "ENTER", {
       fontFamily: "monospace", fontSize: "13px", color: "#ffffff"
     }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
-    action.on("pointerdown", () => this.toggleCar());
-    this.scale.on("resize", () => {
-      // Touch controls are positioned for the initial viewport; gameplay remains usable with keyboard.
-    });
+    this.enterButton.on("pointerdown", () => this.toggleCar());
+  }
+
+  layoutTouchControls(size) {
+    const width = size.width || this.scale.width;
+    const height = size.height || this.scale.height;
+    const baseX = Math.max(76, Math.min(96, width * 0.18));
+    const baseY = height - 88;
+
+    for (const item of this.touchButtons) {
+      const x = baseX + item.dx;
+      const y = baseY + item.dy;
+      item.button.setPosition(x, y);
+      item.label.setPosition(x, y);
+    }
+
+    const enterX = width - 70;
+    const enterY = height - 78;
+    this.enterButton.setPosition(enterX, enterY);
+    this.enterLabel.setPosition(enterX, enterY);
   }
 
   toggleCar() {
@@ -102,8 +133,11 @@ export default class CityScene extends Phaser.Scene {
       this.player.setPosition(this.car.x + 48, this.car.y + 38);
       this.player.setVisible(true);
       this.car.body.setVelocity(0, 0);
+      this.car.body.setAcceleration(0, 0);
       this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
       this.status.setText("On foot — explore the city");
+    } else {
+      this.status.setText("Walk closer to the car to enter");
     }
   }
 
