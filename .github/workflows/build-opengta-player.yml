@@ -65,5 +65,5 @@ jobs:
       - name: Build GiggliusAutoOne site
         working-directory: site
         run: |
-          npm ci
+          npm install
           npm run build
