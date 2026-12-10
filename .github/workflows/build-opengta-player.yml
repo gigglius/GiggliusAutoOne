@@ -45,7 +45,7 @@ jobs:
         working-directory: opengta
         run: |
           corepack enable
-          corepack prepare pnpm@latest --activate
+          corepack prepare pnpm@9.15.9 --activate
           cd docs
           pnpm install
           scripts/vendor-web.sh
